@@ -80,7 +80,7 @@
   <section id="sponsoredAds" class="section"><div class="panel"><h2>إضافة إعلان ممول</h2><p class="subtle">أضف بيانات الإعلان وسعره ومدة عرضه. يبقى الإعلان مخفيًا حتى تؤكد استلام المبلغ ثم تختار نشره.</p><form id="sponsoredAdForm" class="formgrid">
    <div class="field"><label>اسم المعلن</label><input name="advertiser_name" required maxlength="160"></div><div class="field"><label>عنوان الإعلان</label><input name="title" required maxlength="180"></div>
    <div class="field wide"><label>نص الإعلان</label><textarea name="body" rows="4" required maxlength="3000"></textarea></div>
-   <div class="field"><label>رابط صورة الإعلان (اختياري)</label><input name="image_url" type="url" placeholder="https://..."></div><div class="field"><label>رابط الإعلان أو التواصل (اختياري)</label><input name="target_url" type="url" placeholder="https://..."></div>
+   <div class="field"><label>رابط صورة الإعلان (اختياري)</label><input name="image_url" type="url" placeholder="https://..."></div><div class="field"><label>رفع فيديو الإعلان (MP4 / WebM / MOV)</label><input id="sponsoredAdVideo" name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime"></div><div class="field wide"><div id="sponsoredAdVideoPreview" class="subtle" aria-live="polite">يمكنك اختيار فيديو بحجم يصل إلى 100 ميغابايت. سيظهر الفيديو داخل الإعلان بعد نشره.</div></div><div class="field"><label>رابط الإعلان أو التواصل (اختياري)</label><input name="target_url" type="url" placeholder="https://..."></div>
    <div class="field"><label>السعر المتفق عليه</label><input name="price" type="number" min="0" step="0.01" required></div><div class="field"><label>العملة</label><select name="currency"><option value="ILS">شيكل (ILS)</option><option value="USD">دولار (USD)</option><option value="EUR">يورو (EUR)</option></select></div>
    <div class="field"><label>بداية الإعلان</label><input name="starts_at" type="datetime-local"></div><div class="field"><label>نهاية الإعلان</label><input name="ends_at" type="datetime-local" required></div>
    <div class="field"><label>حالة الإعلان</label><select name="status"><option value="draft">مسودة — غير منشور</option><option value="published">جاهز للنشر بعد تأكيد الدفع</option></select></div><div><button class="btn" type="submit">حفظ الإعلان</button></div>
@@ -151,7 +151,7 @@ function safe(v){return String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 function renderSponsoredAds(rows){
  const el=$('sponsoredAdTable');
  if(!rows?.length){el.innerHTML='<div class="empty">لا توجد إعلانات ممولة حتى الآن</div>';return;}
- el.innerHTML='<div class="table-wrap"><table><thead><tr><th>المعلن</th><th>الإعلان</th><th>السعر</th><th>الدفع</th><th>النشر</th><th>المدة</th><th>إجراءات</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+safe(r.advertiser_name)+'</td><td>'+safe(r.title)+'</td><td>'+safe(r.price)+' '+safe(r.currency)+'</td><td>'+safe(r.payment_status==='paid'?'مدفوع':'بانتظار الدفع')+'</td><td>'+safe(r.status==='published'?'منشور':r.status==='paused'?'متوقف':'مسودة')+'</td><td>'+safe(new Date(r.starts_at).toLocaleDateString('ar'))+' — '+safe(new Date(r.ends_at).toLocaleDateString('ar'))+'</td><td><div class="table-actions">'+(r.payment_status!=='paid'?'<button class="btn secondary" type="button" data-ad-action="paid" data-id="'+safe(r.id)+'">تأكيد الدفع</button>':'')+(r.status==='published'?'<button class="btn danger" type="button" data-ad-action="pause" data-id="'+safe(r.id)+'">إيقاف</button>':'<button class="btn" type="button" data-ad-action="publish" data-id="'+safe(r.id)+'">نشر</button>')+'</div></td></tr>').join('')+'</tbody></table></div>';
+ el.innerHTML='<div class="table-wrap"><table><thead><tr><th>المعلن</th><th>الإعلان</th><th>السعر</th><th>الدفع</th><th>النشر</th><th>المدة</th><th>إجراءات</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+safe(r.advertiser_name)+'</td><td>'+safe(r.title)+(r.video_url?' · فيديو':r.image_url?' · صورة':'')+'</td><td>'+safe(r.price)+' '+safe(r.currency)+'</td><td>'+safe(r.payment_status==='paid'?'مدفوع':'بانتظار الدفع')+'</td><td>'+safe(r.status==='published'?'منشور':r.status==='paused'?'متوقف':'مسودة')+'</td><td>'+safe(new Date(r.starts_at).toLocaleDateString('ar'))+' — '+safe(new Date(r.ends_at).toLocaleDateString('ar'))+'</td><td><div class="table-actions">'+(r.payment_status!=='paid'?'<button class="btn secondary" type="button" data-ad-action="paid" data-id="'+safe(r.id)+'">تأكيد الدفع</button>':'')+(r.status==='published'?'<button class="btn danger" type="button" data-ad-action="pause" data-id="'+safe(r.id)+'">إيقاف</button>':'<button class="btn" type="button" data-ad-action="publish" data-id="'+safe(r.id)+'">نشر</button>')+'</div></td></tr>').join('')+'</tbody></table></div>';
 }
 function showError(message){$('authError').textContent=message;}
 function openNotificationTarget(){
@@ -187,7 +187,7 @@ async function refresh(){
   loadTable('volunteers','id,full_name,phone,region,status,created_at','volunteerTable'),
   loadTable('announcements','id,title,is_published,created_at','announcementTable'),
   loadTable('donations','id,public_reference,amount,currency,payment_status,network,transaction_hash,verified_at,created_at','donationTable'),
-  loadTable('sponsored_ads','id,advertiser_name,title,price,currency,payment_status,status,starts_at,ends_at,created_at','sponsoredAdTable'),
+  loadTable('sponsored_ads','id,advertiser_name,title,image_url,video_url,price,currency,payment_status,status,starts_at,ends_at,created_at','sponsoredAdTable'),
   loadTable('campaign_expenses','id,campaign_id,description,category,amount,currency,status,receipt_reference,paid_at,created_at','expenseTable'),
   loadTable('audit_logs','id,actor_id,action,table_name,record_id,details,created_at','auditTable'),
   loadTable('notifications','id,notification_type,title,body,link,read_at,created_at','notificationTable'),
@@ -425,11 +425,50 @@ await insertForm('donationEntryForm','donations',v=>({campaign_id:v.campaign_id|
 await insertForm('campaignExpenseForm','campaign_expenses',v=>({campaign_id:v.campaign_id||null,description:v.description.trim(),category:v.category,amount:Number(v.amount),currency:v.currency,receipt_reference:v.receipt_reference||null,status:'pending',created_by:currentUser.id}));
 $('donationTable').addEventListener('click',async e=>{const btn=e.target.closest('button[data-donation-action="confirm"]');if(!btn)return;if(!confirm('هل تحققت من وصول هذا التحويل ومطابقة المبلغ والشبكة ورقم المعاملة؟'))return;btn.disabled=true;const {data,error}=await db.from('donations').update({payment_status:'confirmed',verified_at:new Date().toISOString()}).eq('id',btn.dataset.id).select('id');btn.disabled=false;if(error||!data?.length){alert('تعذر تأكيد التبرع: '+(error?.message||'لا توجد صلاحية.'));return;}await refresh();});
 $('expenseTable').addEventListener('click',async e=>{const btn=e.target.closest('button[data-expense-action="verify"]');if(!btn)return;if(!confirm('هل راجعت الإيصال وتأكدت أن هذا المصروف دُفع فعلًا؟'))return;btn.disabled=true;const {data,error}=await db.from('campaign_expenses').update({status:'verified',paid_at:new Date().toISOString(),verified_by:currentUser.id}).eq('id',btn.dataset.id).select('id');btn.disabled=false;if(error||!data?.length){alert('تعذر اعتماد المصروف: '+(error?.message||'لا توجد صلاحية.'));return;}await refresh();});
-await insertForm('sponsoredAdForm','sponsored_ads',v=>{
- const starts=v.starts_at?new Date(v.starts_at):new Date();const ends=new Date(v.ends_at);
- if(!Number.isFinite(ends.getTime())||ends<=starts)throw new Error('تأكد من أن تاريخ النهاية بعد تاريخ البداية.');
- for(const value of [v.image_url,v.target_url])if(value){const u=new URL(value);if(!['http:','https:'].includes(u.protocol))throw new Error('الروابط يجب أن تبدأ بـ https:// أو http://');}
- return {advertiser_name:v.advertiser_name.trim(),title:v.title.trim(),body:v.body.trim(),image_url:v.image_url||null,target_url:v.target_url||null,price:Number(v.price),currency:v.currency,payment_status:'pending',status:v.status,starts_at:starts.toISOString(),ends_at:ends.toISOString(),created_by:currentUser.id};
+const sponsoredVideoInput=$('sponsoredAdVideo');
+const sponsoredVideoPreview=$('sponsoredAdVideoPreview');
+let sponsoredVideoPreviewUrl=null;
+sponsoredVideoInput.addEventListener('change',()=>{
+ if(sponsoredVideoPreviewUrl)URL.revokeObjectURL(sponsoredVideoPreviewUrl);
+ sponsoredVideoPreviewUrl=null;
+ const file=sponsoredVideoInput.files?.[0];
+ if(!file){sponsoredVideoPreview.textContent='يمكنك اختيار فيديو بحجم يصل إلى 100 ميغابايت. سيظهر الفيديو داخل الإعلان بعد نشره.';return;}
+ if(!['video/mp4','video/webm','video/quicktime'].includes(file.type)||file.size>100*1024*1024){
+  sponsoredVideoInput.value='';
+  sponsoredVideoPreview.textContent='صيغة غير مدعومة أو حجم أكبر من 100 ميغابايت. استخدم MP4 أو WebM أو MOV.';
+  return;
+ }
+ sponsoredVideoPreviewUrl=URL.createObjectURL(file);
+ sponsoredVideoPreview.innerHTML='';
+ const preview=document.createElement('video');preview.src=sponsoredVideoPreviewUrl;preview.controls=true;preview.playsInline=true;preview.preload='metadata';preview.style.cssText='display:block;width:100%;max-width:420px;max-height:240px;border-radius:12px;margin-top:8px;background:#111';
+ sponsoredVideoPreview.append('معاينة الفيديو: '+file.name+' ('+(file.size/1024/1024).toFixed(1)+' MB)',preview);
+});
+$('sponsoredAdForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,button=e.submitter;
+ const values=formData(form),videoFile=sponsoredVideoInput.files?.[0];
+ button.disabled=true;
+ try{
+  const starts=values.starts_at?new Date(values.starts_at):new Date(),ends=new Date(values.ends_at);
+  if(!Number.isFinite(ends.getTime())||ends<=starts)throw new Error('تأكد من أن تاريخ النهاية بعد تاريخ البداية.');
+  for(const value of [values.image_url,values.target_url])if(value){const u=new URL(value);if(!['http:','https:'].includes(u.protocol))throw new Error('الروابط يجب أن تبدأ بـ https:// أو http://');}
+  let videoUrl=null;
+  if(videoFile){
+   if(!['video/mp4','video/webm','video/quicktime'].includes(videoFile.type)||videoFile.size>100*1024*1024)throw new Error('اختر فيديو MP4 أو WebM أو MOV بحجم لا يتجاوز 100 ميغابايت.');
+   sponsoredVideoPreview.textContent='جارٍ رفع الفيديو إلى مساحة تخزين سند… لا تغلق الصفحة.';
+   const cleanName=videoFile.name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').slice(-90)||'advert.mp4';
+   const path=currentUser.id+'/'+crypto.randomUUID()+'-'+cleanName;
+   const {data:uploaded,error:uploadError}=await db.storage.from('sponsored-ad-videos').upload(path,videoFile,{contentType:videoFile.type,cacheControl:'3600',upsert:false});
+   if(uploadError)throw new Error('تعذّر رفع الفيديو: '+uploadError.message);
+   videoUrl=db.storage.from('sponsored-ad-videos').getPublicUrl(uploaded.path).data.publicUrl;
+  }
+  const row={advertiser_name:values.advertiser_name.trim(),title:values.title.trim(),body:values.body.trim(),image_url:values.image_url||null,video_url:videoUrl,target_url:values.target_url||null,price:Number(values.price),currency:values.currency,payment_status:'pending',status:values.status,starts_at:starts.toISOString(),ends_at:ends.toISOString(),created_by:currentUser.id};
+  const {error}=await db.from('sponsored_ads').insert(row);
+  if(error)throw error;
+  form.reset();sponsoredVideoPreview.textContent='يمكنك اختيار فيديو بحجم يصل إلى 100 ميغابايت. سيظهر الفيديو داخل الإعلان بعد نشره.';
+  await refresh();alert('تم حفظ الإعلان بنجاح. سيظل مخفيًا حتى تأكيد الدفع ونشره.');
+ }catch(err){alert('لم يتم حفظ الإعلان: '+(err?.message||'تحقق من البيانات وحاول مجددًا.'));}
+ finally{button.disabled=false;}
 });
 $('sponsoredAdTable').addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-ad-action]');if(!btn)return;
